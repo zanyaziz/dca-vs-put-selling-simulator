@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>DCA vs Put Selling Simulator</title>
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef2f5; --ink:#0f1e2e; --muted:#5a6d7e; --line:#d7e0e7;
+  --teal:#0e7c6b; --teal-dark:#09594c; --amber:#b7791f; --amber-bg:#fdf3d7; --blue:#1a5fb4; --red:#b42318; --green:#137547;
+  --radius:14px; --shadow:0 2px 14px rgba(15,30,46,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0d151d; --surface:#16222e; --surface2:#1c2c3c; --ink:#e8eef3; --muted:#9db0c0; --line:#2a3d4f; --amber-bg:#2e2a16; --shadow:0 2px 14px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input{font:inherit;min-height:40px}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(28px,4.5vw,42px);line-height:1.05;letter-spacing:-.02em;margin:6px 0 10px}
+h2{font-size:21px;letter-spacing:-.01em;margin:0 0 10px}
+h3{font-size:15px;margin:0 0 6px}
+p{margin:0 0 10px}
+.lede{font-size:17px;color:var(--muted);max-width:760px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card.teal{border-top:4px solid var(--teal)} .card.amber{border-top:4px solid var(--amber)}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--surface2);margin-bottom:8px}
+ul{margin:6px 0 0 18px;padding:0} li{margin:4px 0}
+.callout{background:var(--amber-bg);border:1px solid #e6cf7a;border-radius:12px;padding:14px 16px;margin:14px 0}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start;margin-top:16px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.controls{position:sticky;top:12px}
+@media(max-width:900px){.controls{position:static}}
+.field{margin-bottom:12px} .field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:4px}
+.field small{display:block;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.4}
+.field input,.field select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1;min-width:44px;padding:8px 6px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:700;font-size:13px}
+.seg button.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{width:100%;background:var(--teal);color:#fff;border:0;border-radius:10px;padding:13px;font-weight:800;cursor:pointer;font-size:15px}
+.btn:disabled{opacity:.6}
+.btn-ghost{width:100%;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;font-weight:700;cursor:pointer;margin-top:8px}
+.readout{background:var(--surface2);border-radius:10px;padding:12px;font-size:13.5px}
+.readout strong{font-size:16px}
+progress{width:100%;height:10px;margin-top:10px}
+.verdict{border-radius:var(--radius);padding:18px;color:#fff;background:linear-gradient(135deg,#0f2a3d,#0e7c6b)}
+.verdict h2{color:#fff;margin-bottom:4px} .verdict p{opacity:.92}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+@media(max-width:700px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:19px;letter-spacing:-.02em} .kpi span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right} th:first-child,td:first-child{text-align:left}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+@media(max-width:640px){ .tablewrap{overflow:hidden} table{font-size:12.5px} th,td{padding:7px 5px} }
+canvas{width:100%;height:auto;display:block;background:var(--surface)}
+.chart-card{padding:14px} .chart-card p{color:var(--muted);font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;font-weight:700;margin:6px 0}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:5px}
+.note{font-size:12.5px;color:var(--muted)}
+details{margin-top:14px} summary{cursor:pointer;font-weight:800;min-height:36px;padding:6px 0}
+.warn{color:var(--red);font-weight:700;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">Interactive Monte Carlo · Same cash in · Same market paths</span>
+  <h1>Dollar-cost averaging vs. selling cash-secured puts</h1>
+  <p class="lede">Two ways to turn a daily habit — say $52, $200 or $570 every trading day — into a position in SPY, QQQ or another index fund. One buys shares immediately. The other gets paid to agree to buy them lower. This simulator runs both on thousands of identical, randomly generated market paths so you can see the trade-off, after spreads, collateral drag and taxes.</p>
+
+  <div class="grid2">
+    <div class="card teal">
+      <span class="tag">Strategy A</span><h2>📈 Dollar-cost averaging (DCA)</h2>
+      <p>Every trading day you buy the same dollar amount of the fund, whatever the price. You own shares from day one, collect dividends (reinvested here), and ride every rally and drawdown in full.</p>
+      <ul><li><strong>Wins when:</strong> markets trend strongly upward — full exposure compounds.</li><li><strong>Tax edge:</strong> gains are deferred until you sell; lots held &gt;1 year get the long-term rate.</li><li><strong>Friction:</strong> almost none. No minimum, no contracts, fractional shares.</li></ul>
+    </div>
+    <div class="card amber">
+      <span class="tag">Strategy B</span><h2>🎯 Selling cash-secured puts</h2>
+      <p>Your daily cash piles up in T-bills. Each cycle (≈30 days) you sell put options — contracts obliging you to buy 100 shares at a strike below today's price if the fund falls there by expiry. You keep the <em>premium</em> either way.</p>
+      <ul><li><strong>Assignment means:</strong> price fell below the strike, so you buy the shares at the strike — effectively at a discount after the premium — and then hold them like a DCA investor.</li><li><strong>Wins when:</strong> markets are flat, choppy or mildly down — premium keeps arriving while DCA treads water.</li><li><strong>Lags when:</strong> markets rip upward — most cash sat in T-bills waiting for a dip that never came.</li></ul>
+    </div>
+  </div>
+
+  <div class="callout"><strong>The three practical frictions this model does not hide:</strong> <strong>1) Granularity</strong> — one SPY contract needs ~$67k of collateral, so at $52/day the cash idles for years before the first sale; smaller contracts (MES ≈ half size) help. <strong>2) Bid–ask spreads</strong> — you sell at the bid, not the mid; illiquid underlyings like SPYM lose a large slice of premium (measured ~34% haircut at the bid — bid $0.75 vs ~$1.13 theoretical on the Dec 16 $79 put). <strong>3) Taxes</strong> — expired equity put premium is short-term income every month, while DCA gains compound untaxed until sale; index/futures options (XSP, MES) get gentler 60/40 treatment.</div>
+
+  <div class="layout">
+    <!-- CONTROLS -->
+    <aside class="card controls" aria-label="Simulation settings">
+      <h2>Simulation settings</h2>
+      <div class="field"><label for="preset">Underlying</label>
+        <select id="preset">
+          <option value="SPY">SPY — S&amp;P 500 ETF</option><option value="QQQ">QQQ — Nasdaq-100</option><option value="IWM">IWM — Russell 2000</option><option value="DIA">DIA — Dow 30</option><option value="VTI">VTI — Total US Market</option><option value="SPYM">SPYM — S&amp;P 500 (low price, wide spreads)</option><option value="XSP">XSP — Mini-SPX index (60/40, cash-settled)</option><option value="MES">MES options — Micro E-mini (60/40, half-size)</option><option value="CUSTOM">Custom — edit everything below</option>
+        </select><small id="presetNote">Approximate Dec 2026 values (as of Dec 16, 2026), editable. Selecting a preset fills the fields — you can override any of them.</small><div class="warn" id="spymWarn" style="display:none">⚠ SPYM options are very illiquid (Dec 2026 check: 30-delta put bid was ~66% of theoretical value, volume 0). Selling at the bid implies a ~34% haircut vs theoretical value, so the preset now defaults to 34%.</div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Current price ($)</label><input id="price" type="number" value="696" step="0.01" min="1"></div>
+        <div class="field"><label>Daily contribution ($/trading day)</label><input id="daily" type="number" value="570" step="1" min="1"></div>
+      </div>
+      <div style="display:flex;gap:6px;margin:-4px 0 12px"><button type="button" class="seg" style="flex:1" data-daily="52">$52/day</button><button type="button" class="seg" style="flex:1" data-daily="200">$200/day</button><button type="button" class="seg" style="flex:1" data-daily="570">$570/day</button></div>
+      <div class="row2">
+        <div class="field"><label>Starting cash seed ($)</label><input id="seed" type="number" value="0" step="100" min="0"><small>Seeding with cash (e.g. $140k already saved) removes the idle-cash drag.</small></div>
+        <div class="field"><label>Cash / T-bill yield (%/yr)</label><input id="cashYield" type="number" value="4.3" step="0.1"></div>
+      </div>
+      <div class="field"><label>Horizon</label><div class="seg" id="horizonSeg">
+        <button data-y="1">1y</button><button data-y="2">2y</button><button data-y="3">3y</button><button data-y="5" class="active">5y</button><button data-y="10">10y</button></div>
+        <input id="horizon" type="range" min="1" max="10" step="1" value="5" style="width:100%;margin-top:8px"><small><span id="horizonLabel">5</span> years · 252 trading days/year</small></div>
+      <div class="row2">
+        <div class="field"><label>Expected total return (%/yr)</label><input id="expRet" type="number" value="8" step="0.5"></div>
+        <div class="field"><label>Dividend yield (%/yr)</label><input id="divY" type="number" value="1.1" step="0.1"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Realized vol (%/yr)</label><input id="rvol" type="number" value="16.7" step="0.5"></div>
+        <div class="field"><label>Put implied vol IV (%/yr)</label><input id="iv" type="number" value="21" step="0.5"></div>
+      </div>
+      <h3 style="margin-top:14px">Put selling</h3>
+      <div class="row2">
+        <div class="field"><label>Target delta</label><input id="delta" type="number" value="0.30" step="0.05" min="0.1" max="0.5"><small>0.30 ≈ strike ~3–4% below spot for 30 DTE</small></div>
+        <div class="field"><label>Cycle length (trading days ≈ DTE)</label><select id="cycle"><option>7</option><option>14</option><option selected>21</option><option>30</option><option>45</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Sizing mode</label><select id="sizing"><option value="integer" selected>Integer contracts</option><option value="fractional">Fractional (idealized)</option></select></div>
+        <div class="field"><label>Shares per contract</label><input id="contractShares" type="number" value="100" step="1" min="1"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Collateral required (%)</label><input id="collateral" type="number" value="100" step="5" min="10" max="100"><small>100% = cash-secured. Lower = margin (assignment can push cash negative at cash yield + 2%).</small></div>
+        <div class="field"><label>Settlement</label><select id="settlement"><option value="shares" selected>Shares (assigned stock)</option><option value="cash">Cash-settled (index)</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Spread haircut (%)</label><input id="haircut" type="number" value="3" step="0.5" min="0" max="60"><small>% of theoretical premium lost crossing the spread</small></div>
+        <div class="field"><label>Fee per contract ($)</label><input id="fee" type="number" value="0.65" step="0.05" min="0"></div>
+      </div>
+      <div class="readout" id="collateralReadout"></div><div class="warn" id="guardWarn" style="margin-top:8px"></div><div class="readout" id="calibReadout" style="margin-top:8px"></div>
+      <h3 style="margin-top:14px">Taxes (liquidation at horizon)</h3>
+      <div class="field"><label>Tax bracket preset</label><select id="taxPreset">
+        <option value="">Custom rates below</option><option value="22,15">22% / 15% — moderate</option><option value="32,15">32% / 15%</option><option value="35,20" selected>35% / 20% — high earner</option><option value="40.8,23.8">37% + 3.8% NIIT / 20% + NIIT</option></select></div>
+      <div class="row2">
+        <div class="field"><label>Short-term rate (%)</label><input id="stRate" type="number" value="35" step="0.5"></div>
+        <div class="field"><label>Long-term / qualified (%)</label><input id="ltRate" type="number" value="20" step="0.5"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Put premium taxed as</label><select id="putTax"><option value="st" selected>Short-term income</option><option value="6040">60/40 blended</option><option value="none">Tax-advantaged (0%)</option></select></div>
+        <div class="field"><label>State tax add-on (%)</label><input id="stateRate" type="number" value="0" step="0.5" min="0"></div>
+      </div>
+      <div class="field"><label>Monte Carlo paths</label><select id="paths"><option value="1000">1,000 (fast)</option><option value="2500">2,500</option><option value="5000" selected>5,000 (default)</option><option value="10000">10,000 (slow)</option></select></div>
+      <div class="row2"><div class="field"><label>RNG seed (reproducible)</label><input id="rngSeed" type="number" value="987654321" step="1"></div>
+      <div class="field"><label>Compare Variant B?</label><select id="varBEnable"><option value="no" selected>No — single put strategy</option><option value="yes">Yes — A vs B vs DCA</option></select></div></div>
+      <div id="varBBox" style="display:none;border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:12px"><h3>Variant B (same paths, same DCA)</h3>
+      <div class="row2"><div class="field"><label>B preset</label><select id="varBPreset"><option value="MES" selected>MES — half-size, 60/40</option><option value="XSP">XSP — 60/40, cash</option><option value="SPY">SPY — integer equity</option><option value="FRAC">SPY fractional idealized</option></select></div>
+      <div class="field"><label>B shares / contract</label><input id="varBShares" type="number" value="50"></div></div>
+      <div class="row2"><div class="field"><label>B haircut (%)</label><input id="varBHaircut" type="number" value="1.5" step="0.5"></div>
+      <div class="field"><label>B put tax</label><select id="varBPutTax"><option value="6040" selected>60/40</option><option value="st">Short-term</option><option value="none">0%</option></select></div></div>
+      <div class="row2"><div class="field"><label>B sizing</label><select id="varBSizing"><option value="integer" selected>Integer</option><option value="fractional">Fractional</option></select></div>
+      <div class="field"><label>B settlement</label><select id="varBSettle"><option value="cash" selected>Cash-settled</option><option value="shares">Shares</option></select></div></div></div>
+      <h3>Scenario presets (one tap)</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        <button type="button" class="seg" data-scen="bull">🚀 Bull 12%</button><button type="button" class="seg" data-scen="flat">〰️ Flat / choppy</button><button type="button" class="seg" data-scen="crash">💥 Crash-then-recover*</button><button type="button" class="seg" data-scen="highiv">High IV</button><button type="button" class="seg" data-scen="lowiv">Low IV</button>
+      </div><p class="note" style="margin:-6px 0 12px">*Crash scenario approximates stress with low return + high vol/IV parameters; the engine has no timed crash path.</p>
+      <button class="btn" id="runBtn">▶ Run simulation</button>
+      <progress id="prog" value="0" max="100" style="display:none"></progress>
+      <div class="note" id="runNote" style="margin-top:6px"></div><button class="btn-ghost" id="copyParamsBtn" type="button">Generate settings string</button><textarea id="paramOut" rows="2" style="width:100%;margin-top:6px;font-size:11px" readonly placeholder="Your settings as a URL query string will appear here — append it to the page address to share the exact setup."></textarea><button class="btn-ghost" id="csvBtn" type="button">⬇ Download results as CSV</button>
+    </aside>
+
+    <!-- RESULTS -->
+    <section>
+      <div class="verdict"><h2 id="verdictTitle">Running the default simulation…</h2><p id="verdictBody">SPY · $570/day · integer contracts · 5 years · 5,000 paired paths. Both strategies receive identical contributions on identical price paths.</p></div>
+      <div class="kpis">
+        <div class="kpi"><span>Median edge (after tax)</span><b id="kEdge">—</b></div>
+        <div class="kpi"><span>P(puts beat DCA)</span><b id="kWin">—</b></div>
+        <div class="kpi"><span>Total contributed</span><b id="kContrib">—</b></div>
+        <div class="kpi"><span>Collateral / contract</span><b id="kCollat">—</b></div>
+      </div>
+      <div class="card" style="margin-bottom:14px"><h2>Head-to-head (medians unless noted)</h2><div class="tablewrap"><table id="resultTable">
+        <thead><tr><th>Measure</th><th>DCA</th><th>Sell puts</th><th>Edge (Puts − DCA)</th></tr></thead><tbody></tbody></table></div>
+        <p class="note" style="margin-top:8px">Paired edge = difference within the same market path, then summarized — the right way to compare, since both strategies lived through the same market. “Worst-5% average” is the mean outcome in the worst 5% of paths (a tail-risk view).</p></div>
+
+      <div class="grid2">
+        <div class="card chart-card"><h3>1 · Distribution of after-tax edge per path</h3><div class="legend"><span><i class="dot" style="background:var(--teal)"></i>Puts ahead</span><span><i class="dot" style="background:#c0392b"></i>DCA ahead</span></div><canvas id="histChart" width="520" height="300"></canvas><p>Each bar = share of paths where puts finished that far ahead/behind DCA after tax. The dashed line is the median.</p></div>
+        <div class="card chart-card"><h3>2 · Portfolio value over time (percentile bands)</h3><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>DCA p50 (band p10–p90)</span><span><i class="dot" style="background:var(--teal)"></i>Puts p50 (band p10–p90)</span></div><canvas id="fanChart" width="520" height="300"></canvas><p>Year-end values if liquidated (and taxed) at that year. Bands show the middle 80% of paths.</p></div>
+        <div class="card chart-card"><h3>3 · Median profit: pre-tax vs post-tax</h3><canvas id="barChart" width="520" height="300"></canvas><p>Tax is not a footnote: monthly premium is taxed at short-term (or 60/40) rates, while DCA defers most tax and earns the long-term rate on older lots.</p></div>
+        <div class="card chart-card"><h3>4 · Median after-tax edge by horizon</h3><canvas id="horizonChart" width="520" height="300"></canvas><p>From the same run, liquidating at each year-end. Granularity drag fades as contributions accumulate enough cash to keep contracts rolling continuously.</p></div>
+      </div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="card"><h2>Operations panel</h2><div id="opsPanel" class="note" style="color:var(--ink);font-size:13.5px">Run a simulation to see contract operations.</div></div>
+        <div class="card"><h2>Risk metrics</h2><div class="tablewrap"><table id="riskTable"><thead><tr><th>Metric</th><th>DCA</th><th>Puts</th></tr></thead><tbody><tr><td colspan="3">—</td></tr></tbody></table></div><p class="note">Max drawdown is tracked daily on pre-tax portfolio value (open-put liability at intrinsic value). “Time underwater (approx)” = share of paths ending below total contributions.</p></div>
+      </div>
+      <div class="card" id="variantCard" style="margin-top:14px;display:none"><h2>Variant A vs Variant B vs DCA (same paths)</h2><div class="tablewrap"><table id="variantTable"><thead><tr><th>Measure</th><th>DCA</th><th>Variant A</th><th>Variant B</th></tr></thead><tbody></tbody></table></div><canvas id="compareChart" width="520" height="260" style="margin-top:10px"></canvas><p class="note">Grouped bars: median after-tax profit. Enable Variant B in the settings and re-run.</p></div>
+      <div class="card" style="margin-top:14px"><h2>Sensitivity — what moves the edge?</h2><p class="note">Each row re-runs the simulation at 500 paths (reduced for speed — disclosed) changing one input at a time, and shows the change in median after-tax edge vs the base run.</p><button class="btn-ghost" id="sensBtn" type="button">Run sensitivity analysis</button><div class="note" id="sensNote" style="margin-top:6px"></div><canvas id="tornadoChart" width="520" height="320" style="margin-top:8px"></canvas></div>
+      <div class="card" style="margin-top:14px"><h2>Historical backtest mode</h2>
+      <p class="note" style="color:var(--ink)">Both strategies run on one actual (approximate) price path with the same cash flows, using your delta / IV / haircut / sizing settings. <strong>Source:</strong> monthly closing prices approximated from public market data, retrieved Dec 2026; daily prices are log-interpolated between monthly closes (disclosed approximation). Put premiums are <em>modeled</em> with Black–Scholes at the IV shown in settings — no historical option chain is embedded.</p>
+      <div class="row2"><div class="field"><label>History window</label><select id="btWindow"><option value="ytd2026">SPY 2026 YTD (Jan 2 – Dec 16, 2026)</option><option value="bear2022">2022 bear market</option><option value="covid2020">2020 crash + recovery</option><option value="bull2325">2023–2025 bull run</option></select></div>
+      <div class="field"><label>Backtest sizing</label><select id="btSizing"><option value="fractional">Fractional (idealized)</option><option value="integer">Integer contracts</option></select></div></div>
+      <button class="btn-ghost" id="btBtn" type="button">Run backtest on this path</button>
+      <div id="btResult" style="margin-top:10px"></div>
+      <p class="note" style="margin-top:8px"><strong>Verified reference case (prior study, Dec 2026):</strong> SPY 2026, $52/day, $12,532 contributed — DCA −$463 vs 30-delta fractional puts +$596 pre-tax. Anchors: Jan 2 close 683.17, low close ~631.97, high close ~779.09, Dec 16 close 696.15. Your backtest above will differ somewhat: it uses interpolated monthly closes and your current settings.</p></div>
+      <div class="card" style="margin-top:14px"><h2>How to read this</h2>
+      <p>Puts are not “free income” — the premium is compensation for promising to buy in a fall, and for capping your participation while cash waits. In the median path the two strategies are usually close; the distribution matters more than any single number. Look at <strong>P(puts beat DCA)</strong>, the <strong>worst-5%</strong> row (puts often cushion mild drawdowns but not crashes — you still end up owning the fund), and how much of the pre-tax edge survives tax. If integer sizing shows puts far behind, check the collateral readout: with a high-priced underlying and a small daily amount, the put strategy may spend most of the horizon unable to sell even one contract — that is a real result, not a bug. Try Fractional sizing, a lower-priced preset, MES, or a starting seed to see the strategy as its advocates intend it.</p>
+      <details><summary>Assumptions &amp; limitations</summary>
+      <ul>
+        <li>Monte Carlo, not history: daily returns are simulated with fat tails (92% normal-vol days, 8% at 2.2× vol, rescaled to your realized-vol input) around your expected return. It does not replay the actual last 1–10 years; past regimes may differ.</li>
+        <li>Constant IV and premium calibration 1.08× Black–Scholes (skew adjustment); no volatility spikes in crashes, no early assignment, no assignment fees beyond the per-contract fee.</li>
+        <li>Dividends reinvested in both strategies; assigned shares’ basis is reduced by premium received (equity mode). Cash-settled mode taxes each cycle’s net put P&amp;L at the put rate and buys shares at market.</li>
+        <li>Taxes are a simplified liquidation-at-horizon estimate: year-bucketed lots (&gt;1 yr long-term, younger short-term), expired premium taxed at your put rate, no wash-sale, loss-harvesting, or tax-benefit-for-losses modeling (losses floor tax at $0). State add-on applies on top of federal rates.</li>
+        <li>An open put at the horizon is marked to market as a liability. Margin mode charges cash yield + 2% on negative cash.</li>
+        <li>Dividends: price drift is total return <em>minus</em> dividend yield, and dividends are then paid and reinvested separately — no double-counting.</li>
+        <li>Confidence interval on the median edge uses an order-statistic approximation; if it includes $0 the two strategies are statistically indistinguishable at this path count.</li>
+        <li>Seeded random generator (seed shown in settings) — same settings reproduce the same results. Educational tool only, not financial advice.</li></ul>
+      <p class="note"><strong>Validation references (prior full study, Dec 2026, measured spreads):</strong> integer SPY, $570/day, 5y, 38.8%/23.8% tax ≈ 50% put win rate, median edge ≈ +$124; MES half-size 60/40 at measured 1.5%-ish haircut ≈ 61% win, median edge ≈ +$5,392. This page's engine should land in that neighbourhood under the same settings — exact values vary with seed, path count and the fat-tail mixture used here.</p><ul style="display:none">
+      </ul></details>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// ---------- utilities ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var rng=mulberry32(20261217);
+function randn(){var u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function normCdf(x){var t=1/(1+0.2316419*Math.abs(x));var d=0.3989423*Math.exp(-x*x/2);var p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
+function invNorm(p){ // Acklam
+  var a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  var b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  var c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  var d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  var plow=0.02425,phigh=1-plow,q,r;
+  if(p<plow){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p<=phigh){q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+  q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+function bsPut(S,K,T,r,sig){if(T<=0)return Math.max(K-S,0);var sq=sig*Math.sqrt(T);var d1=(Math.log(S/K)+(r+0.5*sig*sig)*T)/sq;var d2=d1-sq;return K*Math.exp(-r*T)*normCdf(-d2)-S*normCdf(-d1)}
+function fmt(n){var s=n<0?'-':'';n=Math.abs(n);return s+'$'+Math.round(n).toLocaleString('en-US')}
+function fmtK(n){if(Math.abs(n)>=1000)return (n<0?'-$':'$')+(Math.abs(n)/1000).toFixed(Math.abs(n)>=10000?0:1)+'k';return fmt(n)}
+function median(a){var s=Array.from(a).sort(function(x,y){return x-y});var m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function mean(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s/a.length}
+function pct(a,p){var s=Array.from(a).sort(function(x,y){return x-y});return s[Math.min(s.length-1,Math.max(0,Math.floor(p*s.length)))]}
+function worst5(a){var s=Array.from(a).sort(function(x,y){return x-y});var n=Math.max(1,Math.floor(0.05*s.length));var t=0;for(var i=0;i<n;i++)t+=s[i];return t/n}
+function $(id){return document.getElementById(id)}
+
+// ---------- presets ----------
+var PRESETS={
+ SPY:{price:696,div:1.1,rvol:16.7,iv:21,shares:100,haircut:3,putTax:'st',settle:'shares',note:'S&P 500 ETF · contract = 100 shares · equity options (short-term premium)'},
+ QQQ:{price:615,div:0.5,rvol:20,iv:24,shares:100,haircut:3,putTax:'st',settle:'shares',note:'Nasdaq-100 · contract = 100 shares · equity options'},
+ IWM:{price:255,div:1.2,rvol:20,iv:24,shares:100,haircut:4,putTax:'st',settle:'shares',note:'Russell 2000 · lower price = less granularity drag'},
+ DIA:{price:483,div:1.6,rvol:15,iv:19,shares:100,haircut:3,putTax:'st',settle:'shares',note:'Dow 30 · contract = 100 shares'},
+ VTI:{price:332,div:1.3,rvol:16.5,iv:20.5,shares:100,haircut:4,putTax:'st',settle:'shares',note:'Total US market · thinner options market'},
+ SPYM:{price:81.6,div:1.1,rvol:16.7,iv:21,shares:100,haircut:34,putTax:'st',settle:'shares',note:'Same index as SPY at ~1/8 the price — but options are illiquid; wide measured spreads'},
+ XSP:{price:696,div:1.1,rvol:16.7,iv:21,shares:100,haircut:2,putTax:'6040',settle:'cash',note:'Mini-SPX index · cash-settled, European, 60/40 tax · notional ≈ SPY contract'},
+ MES:{price:696,div:1.1,rvol:16.7,iv:21,shares:50,haircut:1.5,putTax:'6040',settle:'cash',note:'Micro E-mini futures options · half-size (50 share-equivalents) · 60/40 · tight measured spreads (~2.3% of premium) · needs a futures account'},
+ CUSTOM:{note:'Custom — every field below is yours to set.'}
+};
+function applyPreset(key){
+  var p=PRESETS[key]; if(!p)return;
+  $('presetNote').textContent=p.note||'';
+  $('spymWarn').style.display=(key==='SPYM')?'block':'none';
+  if(key==='CUSTOM'){updateReadout();return}
+  $('price').value=p.price;$('divY').value=p.div;$('rvol').value=p.rvol;$('iv').value=p.iv;$('contractShares').value=p.shares;$('haircut').value=p.haircut;$('putTax').value=p.putTax;$('settlement').value=p.settle;
+  updateReadout();
+}
+$('preset').addEventListener('change',function(){applyPreset(this.value)});
+document.querySelectorAll('[data-daily]').forEach(function(b){b.addEventListener('click',function(){$('daily').value=b.getAttribute('data-daily');updateReadout()})});
+$('varBEnable').addEventListener('change',function(){$('varBBox').style.display=this.value==='yes'?'block':'none'});
+$('varBPreset').addEventListener('change',function(){var v=this.value;if(v==='MES'){$('varBShares').value=50;$('varBHaircut').value=1.5;$('varBPutTax').value='6040';$('varBSettle').value='cash';$('varBSizing').value='integer'}else if(v==='XSP'){$('varBShares').value=100;$('varBHaircut').value=2;$('varBPutTax').value='6040';$('varBSettle').value='cash';$('varBSizing').value='integer'}else if(v==='SPY'){$('varBShares').value=100;$('varBHaircut').value=3;$('varBPutTax').value='st';$('varBSettle').value='shares';$('varBSizing').value='integer'}else{$('varBShares').value=100;$('varBHaircut').value=3;$('varBPutTax').value='st';$('varBSettle').value='shares';$('varBSizing').value='fractional'}});
+$('taxPreset').addEventListener('change',function(){if(!this.value)return;var v=this.value.split(',');$('stRate').value=v[0];$('ltRate').value=v[1]});
+var horizonYears=5;
+$('horizonSeg').querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){horizonYears=+b.getAttribute('data-y');$('horizon').value=horizonYears;$('horizonLabel').textContent=horizonYears;$('horizonSeg').querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b)})})});
+$('horizon').addEventListener('input',function(){horizonYears=+this.value;$('horizonLabel').textContent=horizonYears;$('horizonSeg').querySelectorAll('button').forEach(function(x){x.classList.toggle('active',+x.getAttribute('data-y')===horizonYears)})});
+['price','daily','seed','contractShares','delta','collateral','iv','cashYield','rvol','haircut','cycle'].forEach(function(id){$(id).addEventListener('input',updateReadout)});
+
+function strikeFor(S,cfg){var T=cfg.cycle/252;var d1=invNorm(1-cfg.delta);return S*Math.exp(-d1*cfg.iv*Math.sqrt(T)+(cfg.cashY+0.5*cfg.iv*cfg.iv)*T)}
+function readCfg(){
+  return {price:+$('price').value||696,daily:+$('daily').value||0,seed:+$('seed').value||0,cashY:(+$('cashYield').value||0)/100,expRet:(+$('expRet').value||0)/100,divY:(+$('divY').value||0)/100,rvol:(+$('rvol').value||1)/100,iv:(+$('iv').value||1)/100,delta:Math.min(0.5,Math.max(0.05,+$('delta').value||0.3)),cycle:+$('cycle').value,sizing:$('sizing').value,shares:+$('contractShares').value||100,collateral:(+$('collateral').value||100)/100,settle:$('settlement').value,haircut:(+$('haircut').value||0)/100,fee:+$('fee').value||0,st:(+$('stRate').value||0)/100,lt:(+$('ltRate').value||0)/100,state:(+$('stateRate').value||0)/100,putTax:$('putTax').value,paths:+$('paths').value,years:horizonYears,calib:1.08,rngSeed:(+$('rngSeed').value||987654321),varB:$('varBEnable').value==='yes',varBShares:+$('varBShares').value||50,varBHaircut:(+$('varBHaircut').value||0)/100,varBPutTax:$('varBPutTax').value,varBSizing:$('varBSizing').value,varBSettle:$('varBSettle').value};
+}
+function putRate(cfg){if(cfg.putTax==='none')return 0;if(cfg.putTax==='6040')return 0.6*cfg.lt+0.4*cfg.st+cfg.state;return cfg.st+cfg.state}
+function updateReadout(){
+  var cfg=readCfg();var K=strikeFor(cfg.price,cfg);var coll=K*cfg.shares*cfg.collateral;
+  var days=cfg.daily>0?Math.ceil(Math.max(0,coll-cfg.seed)/cfg.daily):Infinity;
+  $('collateralReadout').innerHTML='Estimated 30-delta strike ≈ <strong>'+fmt(K)+'</strong> · Collateral per contract: <strong>'+fmt(coll)+'</strong><br>'+(cfg.seed>=coll?'Your seed covers at least one contract on day one.':('At '+fmt(cfg.daily)+'/day, the first contract is affordable after ≈ <strong>'+days.toLocaleString()+' trading days</strong> ('+(days/252).toFixed(1)+' yrs) — until then cash earns only the T-bill yield.'))+'<br><span class="note">Margin interest if assigned beyond cash: '+((cfg.cashY+0.02)*100).toFixed(1)+'%/yr.</span>';
+  $('kCollat').textContent=fmt(coll);
+  var warns=[];
+  if(cfg.iv<cfg.rvol)warns.push('IV is below realized vol — puts are priced off IV, so premium may be thinner than the market you actually trade.');
+  if(days>252&&cfg.sizing==='integer')warns.push('Collateral affords <1 contract for over a year — most cash idles in T-bills; consider fractional, a lower-priced underlying, MES, or a seed.');
+  if($('preset').value==='SPYM'&&cfg.haircut<0.34)warns.push('Haircut below the measured SPYM fill (~34% at the bid) implies better-than-measured execution.');
+  if(cfg.delta>0.45)warns.push('Delta above 0.45 is assignment-heavy — expect frequent assignment and near-stock downside.');
+  $('guardWarn').innerHTML=warns.length?('Warning: '+warns.join(' ')):'';
+  var premPS=bsPut(cfg.price,K,cfg.cycle/252,cfg.cashY,cfg.iv)*cfg.calib*(1-cfg.haircut);
+  $('calibReadout').innerHTML='<strong>Calibration check</strong><br>Model premium for these settings: <strong>'+fmt(premPS*cfg.shares)+' per contract</strong> ('+premPS.toFixed(2)+'/share, 1.08x Black-Scholes, after haircut).<br><span class="note">Real quotes, Dec 16 2026: SPY 30-delta Jan 15 $674 put $8.62/share ($862/contract); MES Jan 15 6900P bid 86.25 / ask 88.25 pts (~$431/$441); SPYM $79 put bid $0.75 / ask $1.50 vs $1.13 theoretical. If the model premium is far from the SPY reference at SPY-like settings, adjust IV.</span>';
+}
+
+// ---------- tax helpers ----------
+// lots: arrays sharesByBucket, costByBucket indexed by year bucket (age determined vs total days elapsed)
+function liquidationTax(sharesB,costB,elapsedDays,stEff,ltEff){
+  var lg=0,sg=0,finalP=arguments[5];
+  // finalP passed via extra arg hack — see wrapper below
+  return 0;
+}
+function lotTax(lotsShares,lotsCost,elapsed,finalPrice,stEff,ltEff){
+  var lg=0,sg=0;
+  for(var b=0;b<lotsShares.length;b++){
+    if(lotsShares[b]<=0)continue;
+    var gain=lotsShares[b]*finalPrice-lotsCost[b];
+    var ageYears=(elapsed-b*252)/252;
+    if(ageYears>1)lg+=gain;else sg+=gain;
+  }
+  // net offsets between buckets categories
+  var tax=0;
+  if(lg>0&&sg>0)tax=lg*ltEff+sg*stEff;
+  else if(lg>0)tax=Math.max(0,lg+sg)*ltEff;
+  else if(sg>0)tax=Math.max(0,lg+sg)*stEff;
+  return Math.max(0,tax);
+}
+
+// ---------- engine ----------
+function simulate(cfg,done){
+  rng=mulberry32(cfg.rngSeed||987654321);
+  var N=cfg.years*252, P=cfg.paths;
+  var stEff=cfg.st+cfg.state, ltEff=cfg.lt+cfg.state, pRate=putRate(cfg);
+  var muP=cfg.expRet-cfg.divY; // price return
+  var sigD=cfg.rvol/Math.sqrt(252);
+  var mixScale=1/Math.sqrt(0.92+0.08*2.2*2.2);
+  var d1t=invNorm(1-cfg.delta), T=cfg.cycle/252, sqT=Math.sqrt(T);
+  var Kfac=Math.exp(-d1t*cfg.iv*sqT+(cfg.cashY+0.5*cfg.iv*cfg.iv)*T);
+  // result arrays
+  var dcaPre=new Float64Array(P),dcaPost=new Float64Array(P),putPre=new Float64Array(P),putPost=new Float64Array(P),edgePost=new Float64Array(P),edgePre=new Float64Array(P),prem=new Float64Array(P),assigns=new Float64Array(P),taxD=new Float64Array(P),taxP=new Float64Array(P);
+  var dcaDD=new Float64Array(P),putDD=new Float64Array(P),firstC=new Float64Array(P),lastC=new Float64Array(P),avgC=new Float64Array(P),putBPre=new Float64Array(P),putBPost=new Float64Array(P),edgeB=new Float64Array(P),premB=new Float64Array(P),assignsB=new Float64Array(P);var pRateB=cfg.varB?(cfg.varBPutTax==='none'?0:(cfg.varBPutTax==='6040'?0.6*(cfg.lt+cfg.state)+0.4*(cfg.st+cfg.state):cfg.st+cfg.state)):0;var KfacB=Math.exp(-invNorm(1-cfg.delta)*cfg.iv*sqT+(cfg.cashY+0.5*cfg.iv*cfg.iv)*T);
+  var yearDCA=[],yearPut=[],yearEdge=[];for(var y=0;y<cfg.years;y++){yearDCA.push(new Float64Array(P));yearPut.push(new Float64Array(P));yearEdge.push(new Float64Array(P))}
+  var contributed=cfg.seed+cfg.daily*N;
+  var idx=0;var CHUNK=200;
+  $('prog').style.display='block';
+  function batch(){
+    var end=Math.min(P,idx+CHUNK);
+    for(var pi=idx;pi<end;pi++){
+      // per-path state
+      var price=cfg.price;
+      var dShares=[],dCost=[],pShares=[],pCost=[];
+      for(var b=0;b<cfg.years;b++){dShares.push(0);dCost.push(0);pShares.push(0);pCost.push(0)}
+      var dTot=0,pTot=0,cash=cfg.seed,putGain=0,premTot=0,nAssign=0;
+      if(cfg.seed>0){var s0=cfg.seed/cfg.price;dShares[0]+=s0;dCost[0]+=cfg.seed;dTot+=s0}
+      var open=null;
+      var dPeak=cfg.seed,dMaxDD=0,pPeak=cfg.seed,pMaxDD=0,cFirst=-1,cLast=0,cSum=0,cCnt=0;
+      var cash2=cfg.seed,p2Shares=[],p2Cost=[],p2Tot=0,putGain2=0,prem2Tot=0,nAssign2=0,open2=null;
+      for(var b2=0;b2<cfg.years;b2++){p2Shares.push(0);p2Cost.push(0)}
+      for(var day=0;day<N;day++){
+        // return
+        var z=randn();var regime=rng()<0.08?2.2:1.0;
+        var lr=(muP-0.5*cfg.rvol*cfg.rvol)/252+sigD*regime*mixScale*z;
+        price*=Math.exp(lr);if(price<0.01)price=0.01;
+        var bucket=Math.min(cfg.years-1,Math.floor(day/252));
+        // DCA buy + dividends
+        var add=cfg.daily/price;dShares[bucket]+=add;dCost[bucket]+=cfg.daily;dTot+=add;
+        if(dTot>0){var dv=dTot*price*cfg.divY/252;var da=dv/price;dShares[bucket]+=da;dCost[bucket]+=dv;dTot+=da}
+        // Put: contribution + interest + dividends
+        cash+=cfg.daily;
+        if(cash>0)cash*=1+cfg.cashY/252;else cash*=1+(cfg.cashY+0.02)/252;
+        if(pTot>0){var dv2=pTot*price*cfg.divY/252;var da2=dv2/price;pShares[bucket]+=da2;pCost[bucket]+=dv2;pTot+=da2}
+        // settle expiring put
+        if(open&&day>=open.expiry){
+          if(price<open.K){
+            nAssign++;
+            if(cfg.settle==='cash'){
+              var payoff=(open.K-price)*open.qty;var net=open.premium-payoff;putGain+=net;
+              cash-=payoff; // settle
+              cash-=price*open.qty; // buy at market
+              pShares[bucket]+=open.qty;pCost[bucket]+=price*open.qty;pTot+=open.qty;
+            }else{
+              cash-=open.K*open.qty;
+              pShares[bucket]+=open.qty;pCost[bucket]+=open.K*open.qty-open.premium;pTot+=open.qty;
+            }
+          }else{putGain+=open.premium}
+          open=null;
+        }
+        // sell new put at cycle start
+        if(!open&&day%cfg.cycle===0&&cash>0){
+          var K=price*Kfac;
+          var premPS=bsPut(price,K,T,cfg.cashY,cfg.iv)*cfg.calib*(1-cfg.haircut);
+          var collPer=K*cfg.shares*cfg.collateral;
+          var contracts=cfg.sizing==='integer'?Math.floor(cash/collPer):cash/collPer;
+          if(contracts>= (cfg.sizing==='integer'?1:0.05)){
+            var qty=contracts*cfg.shares;var totalPrem=premPS*qty-cfg.fee*contracts;
+            if(totalPrem>0){cash+=totalPrem;premTot+=totalPrem;open={K:K,qty:qty,premium:totalPrem,expiry:day+cfg.cycle};if(cFirst<0)cFirst=contracts;cLast=contracts;cSum+=contracts;cCnt++}
+          }
+        }
+        // ---- Variant B put strategy (same path) ----
+        if(cfg.varB){
+          cash2+=cfg.daily; if(cash2>0)cash2*=1+cfg.cashY/252;else cash2*=1+(cfg.cashY+0.02)/252;
+          if(p2Tot>0){var dvb=p2Tot*price*cfg.divY/252;var dab=dvb/price;p2Shares[bucket]+=dab;p2Cost[bucket]+=dvb;p2Tot+=dab}
+          if(open2&&day>=open2.expiry){
+            if(price<open2.K){nAssign2++;
+              if(cfg.varBSettle==='cash'){var pay2=(open2.K-price)*open2.qty;putGain2+=open2.premium-pay2;cash2-=pay2;cash2-=price*open2.qty;p2Shares[bucket]+=open2.qty;p2Cost[bucket]+=price*open2.qty;p2Tot+=open2.qty}
+              else{cash2-=open2.K*open2.qty;p2Shares[bucket]+=open2.qty;p2Cost[bucket]+=open2.K*open2.qty-open2.premium;p2Tot+=open2.qty}
+            }else{putGain2+=open2.premium}
+            open2=null;
+          }
+          if(!open2&&day%cfg.cycle===0&&cash2>0){
+            var K2=price*KfacB;var prem2=bsPut(price,K2,T,cfg.cashY,cfg.iv)*cfg.calib*(1-cfg.varBHaircut);
+            var coll2=K2*cfg.varBShares*cfg.collateral;var c2=cfg.varBSizing==='integer'?Math.floor(cash2/coll2):cash2/coll2;
+            if(c2>=(cfg.varBSizing==='integer'?1:0.05)){var q2=c2*cfg.varBShares;var tp2=prem2*q2-cfg.fee*c2;if(tp2>0){cash2+=tp2;prem2Tot+=tp2;open2={K:K2,qty:q2,premium:tp2,expiry:day+cfg.cycle}}}
+          }
+        }
+        // ---- drawdown tracking (pre-tax, open put at intrinsic) ----
+        var vD=dTot*price; if(vD>dPeak)dPeak=vD; if(dPeak>0)dMaxDD=Math.max(dMaxDD,(dPeak-vD)/dPeak);
+        var liabDD=open?Math.max(open.K-price,0)*open.qty:0; var vP=cash+pTot*price-liabDD; if(vP>pPeak)pPeak=vP; if(pPeak>0)pMaxDD=Math.max(pMaxDD,(pPeak-vP)/pPeak);
+        // year-end snapshot
+        if((day+1)%252===0){
+          var yi=(day+1)/252-1;var elapsed=day+1;
+          var dvD=dTot*price;var tD=lotTax(dShares,dCost,elapsed,price,stEff,ltEff);
+          var liab=0;if(open){var rem=(open.expiry-day-1)/252;liab=bsPut(price,open.K,Math.max(rem,0),cfg.cashY,cfg.iv)*open.qty}
+          var dvP=cash+pTot*price-liab;
+          var tP=lotTax(pShares,pCost,elapsed,price,stEff,ltEff)+Math.max(0,putGain)*pRate;
+          yearDCA[yi][pi]=dvD-tD;yearPut[yi][pi]=dvP-tP;yearEdge[yi][pi]=(dvP-tP)-(dvD-tD);
+        }
+      }
+      var fD=dTot*price;var tDf=lotTax(dShares,dCost,N,price,stEff,ltEff);
+      var liabF=0;if(open){var remF=(open.expiry-N)/252;liabF=bsPut(price,open.K,Math.max(remF,0.001),cfg.cashY,cfg.iv)*open.qty}
+      var fP=cash+pTot*price-liabF;
+      var tPf=lotTax(pShares,pCost,N,price,stEff,ltEff)+Math.max(0,putGain)*pRate;
+      dcaPre[pi]=fD;dcaPost[pi]=fD-tDf;putPre[pi]=fP;putPost[pi]=fP-tPf;
+      dcaDD[pi]=dMaxDD;putDD[pi]=pMaxDD;firstC[pi]=cFirst<0?0:cFirst;lastC[pi]=cLast;avgC[pi]=cCnt?cSum/cCnt:0;
+      if(cfg.varB){var liab2=0;if(open2){var rem2=(open2.expiry-N)/252;liab2=bsPut(price,open2.K,Math.max(rem2,0.001),cfg.cashY,cfg.iv)*open2.qty}var fP2=cash2+p2Tot*price-liab2;var tP2=lotTax(p2Shares,p2Cost,N,price,stEff,ltEff)+Math.max(0,putGain2)*pRateB;putBPre[pi]=fP2;putBPost[pi]=fP2-tP2;edgeB[pi]=(fP2-tP2)-(fD-tDf);premB[pi]=prem2Tot;assignsB[pi]=nAssign2}
+      edgePre[pi]=fP-fD;edgePost[pi]=(fP-tPf)-(fD-tDf);prem[pi]=premTot;assigns[pi]=nAssign;taxD[pi]=tDf;taxP[pi]=tPf;
+    }
+    idx=end;$('prog').value=Math.round(100*idx/P);
+    if(idx<P){setTimeout(batch,0)}else{$('prog').style.display='none';done({contributed:contributed,dcaPre:dcaPre,dcaPost:dcaPost,putPre:putPre,putPost:putPost,edgePre:edgePre,edgePost:edgePost,prem:prem,assigns:assigns,taxD:taxD,taxP:taxP,yearDCA:yearDCA,yearPut:yearPut,yearEdge:yearEdge,cfg:cfg,dcaDD:dcaDD,putDD:putDD,firstC:firstC,lastC:lastC,avgC:avgC,putBPre:putBPre,putBPost:putBPost,edgeB:edgeB,premB:premB,assignsB:assignsB})}
+  }
+  batch();
+}
+
+// ---------- charts ----------
+function setupCanvas(id){var c=$(id);var dpr=window.devicePixelRatio||1;var w=c.clientWidth||520;var h=300;c.width=w*dpr;c.height=h*dpr;c.style.height=h+'px';var ctx=c.getContext('2d');ctx.scale(dpr,dpr);return{ctx:ctx,W:w,H:h}}
+function dark(){return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches}
+function axes(ctx,W,H,pad){ctx.strokeStyle=dark()?'#3a4f63':'#cbd6de';ctx.fillStyle=dark()?'#9db0c0':'#5a6d7e';ctx.font='11px system-ui';ctx.lineWidth=1}
+function drawHist(edge){
+  var s=setupCanvas('histChart'),ctx=s.ctx,W=s.W,H=s.H;var padL=8,padB=26,padT=10;
+  var lo=pct(edge,0.01),hi=pct(edge,0.99);if(hi-lo<1){hi=lo+1}
+  var bins=36,counts=new Array(bins).fill(0);
+  for(var i=0;i<edge.length;i++){var v=Math.max(lo,Math.min(hi,edge[i]));var bi=Math.min(bins-1,Math.floor((v-lo)/(hi-lo)*bins));counts[bi]++}
+  var mx=Math.max.apply(null,counts);var med=median(edge);
+  var x0=function(v){return padL+(v-lo)/(hi-lo)*(W-padL-8)};
+  for(var b=0;b<bins;b++){var bv=lo+(b+0.5)/bins*(hi-lo);var x=padL+b/bins*(W-padL-8);var bw=(W-padL-8)/bins-1;var bh=(H-padT-padB)*(counts[b]/mx);ctx.fillStyle=bv>=0?'#0e7c6b':'#c0392b';ctx.fillRect(x,H-padB-bh,Math.max(bw,1),bh)}
+  axes(ctx,W,H);ctx.beginPath();ctx.moveTo(x0(0),padT);ctx.lineTo(x0(0),H-padB);ctx.strokeStyle=dark()?'#e8eef3':'#0f1e2e';ctx.stroke();
+  ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0(med),padT);ctx.lineTo(x0(med),H-padB);ctx.strokeStyle='#b7791f';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=dark()?'#e8eef3':'#0f1e2e';ctx.font='11px system-ui';ctx.fillText(fmtK(lo),padL,H-8);var t='median '+fmtK(med);ctx.fillText(t,x0(med)-30,padT+4);var r=fmtK(hi);ctx.fillText(r,W-8-ctx.measureText(r).width,H-8);
+}
+function drawFan(res){
+  var s=setupCanvas('fanChart'),ctx=s.ctx,W=s.W,H=s.H;var yrs=res.cfg.years;var padL=52,padB=26,padT=12;
+  var xs=[0],d50=[res.cfg.seed],p50=[res.cfg.seed],d10=[res.cfg.seed],d90=[res.cfg.seed],p10=[res.cfg.seed],p90=[res.cfg.seed];
+  for(var y=0;y<yrs;y++){xs.push(y+1);d10.push(pct(res.yearDCA[y],0.1));d50.push(pct(res.yearDCA[y],0.5));d90.push(pct(res.yearDCA[y],0.9));p10.push(pct(res.yearPut[y],0.1));p50.push(pct(res.yearPut[y],0.5));p90.push(pct(res.yearPut[y],0.9))}
+  var mx=0,mn=Infinity;for(var i=0;i<xs.length;i++){mx=Math.max(mx,d90[i],p90[i]);mn=Math.min(mn,d10[i],p10[i])}mn=Math.min(mn,0);
+  var X=function(i){return padL+i/yrs*(W-padL-10)};var Y=function(v){return padT+(mx-v)/(mx-mn)*(H-padT-padB)};
+  function band(lo,hi,color){ctx.beginPath();for(var i=0;i<xs.length;i++){i===0?ctx.moveTo(X(i),Y(hi[i])):ctx.lineTo(X(i),Y(hi[i]))}for(var j=xs.length-1;j>=0;j--)ctx.lineTo(X(j),Y(lo[j]));ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+  function line(a,color){ctx.beginPath();for(var i=0;i<xs.length;i++){i===0?ctx.moveTo(X(i),Y(a[i])):ctx.lineTo(X(i),Y(a[i]))}ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke()}
+  axes(ctx,W,H);band(d10,d90,'rgba(26,95,180,0.16)');band(p10,p90,'rgba(14,124,107,0.18)');line(d50,'#1a5fb4');line(p50,'#0e7c6b');
+  ctx.fillStyle=dark()?'#9db0c0':'#5a6d7e';ctx.font='11px system-ui';ctx.fillText(fmtK(mx),6,Y(mx)+4);ctx.fillText(fmtK(mn),6,Y(mn)+4);for(var k=0;k<=yrs;k++)ctx.fillText(k+'y',X(k)-4,H-8);
+}
+function drawBars(res){
+  var s=setupCanvas('barChart'),ctx=s.ctx,W=s.W,H=s.H;var padB=30,padT=16;
+  var vals=[median(res.dcaPre)-res.contributed,median(res.dcaPost)-res.contributed,median(res.putPre)-res.contributed,median(res.putPost)-res.contributed];
+  var labels=['DCA pre','DCA post','Puts pre','Puts post'];var colors=['#7aa7d9','#1a5fb4','#6fc7b8','#0e7c6b'];
+  var mx=Math.max.apply(null,vals.concat([0])),mn=Math.min.apply(null,vals.concat([0]));var range=mx-mn||1;
+  var Y=function(v){return padT+(mx-v)/range*(H-padT-padB)};
+  axes(ctx,W,H);ctx.beginPath();ctx.moveTo(6,Y(0));ctx.lineTo(W-6,Y(0));ctx.stroke();
+  var bw=(W-40)/4*0.55;
+  for(var i=0;i<4;i++){var cx=30+i*(W-40)/4+(W-40)/8;var y0=Y(0),y1=Y(vals[i]);ctx.fillStyle=colors[i];ctx.fillRect(cx-bw/2,Math.min(y0,y1),bw,Math.abs(y1-y0));ctx.fillStyle=dark()?'#e8eef3':'#0f1e2e';ctx.font='bold 11px system-ui';var t=fmtK(vals[i]);ctx.fillText(t,cx-ctx.measureText(t).width/2,Math.min(y0,y1)-5);ctx.font='11px system-ui';ctx.fillText(labels[i],cx-ctx.measureText(labels[i]).width/2,H-10)}
+}
+function drawHorizon(res){
+  var s=setupCanvas('horizonChart'),ctx=s.ctx,W=s.W,H=s.H;var padL=52,padB=26,padT=14;var yrs=res.cfg.years;
+  var meds=[];for(var y=0;y<yrs;y++)meds.push(median(res.yearEdge[y]));
+  var mx=Math.max.apply(null,meds.concat([0])),mn=Math.min.apply(null,meds.concat([0]));var range=mx-mn||1;
+  var X=function(i){return padL+i/(Math.max(yrs-1,1))*(W-padL-16)};var Y=function(v){return padT+(mx-v)/range*(H-padT-padB)};
+  axes(ctx,W,H);ctx.beginPath();ctx.moveTo(padL,Y(0));ctx.lineTo(W-8,Y(0));ctx.strokeStyle=dark()?'#e8eef3':'#0f1e2e';ctx.stroke();
+  ctx.beginPath();for(var i=0;i<yrs;i++){i===0?ctx.moveTo(X(i),Y(meds[i])):ctx.lineTo(X(i),Y(meds[i]))}ctx.strokeStyle='#0e7c6b';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#0e7c6b';for(var j=0;j<yrs;j++){ctx.beginPath();ctx.arc(X(j),Y(meds[j]),4,0,7);ctx.fill();ctx.fillStyle=dark()?'#e8eef3':'#0f1e2e';ctx.font='11px system-ui';ctx.fillText(fmtK(meds[j]),X(j)-16,Y(meds[j])-9);ctx.fillText((j+1)+'y',X(j)-6,H-8);ctx.fillStyle='#0e7c6b'}
+}
+
+// ---------- render results ----------
+function render(res){
+  var cfg=res.cfg,C=res.contributed;
+  var wins=0;for(var i=0;i<res.edgePost.length;i++)if(res.edgePost[i]>0)wins++;
+  var winR=wins/res.edgePost.length;var medEdge=median(res.edgePost);
+  $('kEdge').textContent=fmt(medEdge);$('kWin').textContent=(winR*100).toFixed(0)+'%';$('kContrib').textContent=fmt(C);
+  $('verdictTitle').textContent=medEdge>=0?('Selling puts finished ahead by a median '+fmt(medEdge)+' after tax — winning '+(winR*100).toFixed(0)+'% of paths'):('DCA finished ahead by a median '+fmt(-medEdge)+' after tax — puts won only '+(winR*100).toFixed(0)+'% of paths');
+  $('verdictBody').textContent=$('preset').selectedOptions[0].textContent+' · '+fmt(cfg.daily)+'/day · '+cfg.years+'y · '+cfg.paths.toLocaleString()+' paired paths · median premiums collected '+fmt(median(res.prem))+', median assignments '+median(res.assigns).toFixed(0)+'. Pre-tax median edge was '+fmt(median(res.edgePre))+'; taxes moved it by '+fmt(medEdge-median(res.edgePre))+'.';
+  function row(label,a,b,e){return '<tr><td>'+label+'</td><td>'+a+'</td><td>'+b+'</td><td>'+(e||'—')+'</td></tr>'}
+  var tb=document.querySelector('#resultTable tbody');
+  tb.innerHTML=
+   row('Total contributed',fmt(C),fmt(C),'')+
+   row('Median final value (pre-tax)',fmt(median(res.dcaPre)),fmt(median(res.putPre)),fmt(median(res.edgePre)))+
+   row('Median final value (post-tax)',fmt(median(res.dcaPost)),fmt(median(res.putPost)),fmt(medEdge))+
+   row('Median profit (pre-tax)',fmt(median(res.dcaPre)-C),fmt(median(res.putPre)-C),'')+
+   row('Median profit (post-tax)',fmt(median(res.dcaPost)-C),fmt(median(res.putPost)-C),'')+
+   row('Mean final value (post-tax)',fmt(mean(res.dcaPost)),fmt(mean(res.putPost)),fmt(mean(res.edgePost)))+
+   row('P(loss, post-tax profit &lt; 0)',(probLoss(res.dcaPost,C)*100).toFixed(1)+'%',(probLoss(res.putPost,C)*100).toFixed(1)+'%','')+
+   row('Worst-5% avg final (post-tax)',fmt(worst5(res.dcaPost)),fmt(worst5(res.putPost)),'')+
+   row('Median tax paid',fmt(median(res.taxD)),fmt(median(res.taxP)),'')+
+   row('Median premiums collected','—',fmt(median(res.prem)),'')+
+   row('Median assignments','—',median(res.assigns).toFixed(0),'')+
+   row('P(puts beat DCA) pre-tax','','',(probWin(res.edgePre)*100).toFixed(1)+'%')+
+   row('P(puts beat DCA) post-tax','','',(winR*100).toFixed(1)+'%');
+  window._lastRes=res;
+  // CI on median edge (order-statistic approx)
+  var sortedEdge=Array.from(res.edgePost).sort(function(a,b){return a-b});var nn=sortedEdge.length;var half=1.96*Math.sqrt(nn)/2;var loI=Math.max(0,Math.floor(nn/2-half)),hiI=Math.min(nn-1,Math.ceil(nn/2+half));var ciLo=sortedEdge[loI],ciHi=sortedEdge[hiI];
+  var ciNote=(ciLo<=0&&ciHi>=0)?' The 95% CI on the median edge ('+fmt(ciLo)+' to '+fmt(ciHi)+') includes $0 — statistically indistinguishable at this path count.':' 95% CI on median edge: '+fmt(ciLo)+' to '+fmt(ciHi)+'.';
+  $('verdictBody').textContent+=' '+ciNote;
+  // Operations panel
+  var K0=strikeFor(cfg.price,cfg);var coll0=K0*cfg.shares*cfg.collateral;var days0=cfg.daily>0?Math.ceil(Math.max(0,coll0-cfg.seed)/cfg.daily):0;var cycles=Math.floor(cfg.years*252/cfg.cycle);
+  $('opsPanel').innerHTML='Collateral per contract: <strong>'+fmt(coll0)+'</strong> (strike ~'+fmt(K0)+')<br>Time to first contract: <strong>'+days0.toLocaleString()+' trading days</strong> ('+(days0/21).toFixed(1)+' months)<br>Contracts per cycle — first: <strong>'+median(res.firstC).toFixed(1)+'</strong> · typical: <strong>'+median(res.avgC).toFixed(1)+'</strong> · final: <strong>'+median(res.lastC).toFixed(1)+'</strong><br>Expected assignments: <strong>'+(median(res.assigns)/cfg.years).toFixed(1)+' / year</strong> ('+median(res.assigns).toFixed(0)+' over the run)<br>Typical premium per cycle: <strong>'+fmt(cycles?median(res.prem)/cycles:0)+'</strong> (median total '+fmt(median(res.prem))+' over ~'+cycles+' cycles)';
+  // Risk table
+  function std(a){var m=mean(a),t=0;for(var i=0;i<a.length;i++)t+=(a[i]-m)*(a[i]-m);return Math.sqrt(t/a.length)}
+  document.querySelector('#riskTable tbody').innerHTML=
+   '<tr><td>Median max drawdown</td><td>'+(median(res.dcaDD)*100).toFixed(1)+'%</td><td>'+(median(res.putDD)*100).toFixed(1)+'%</td></tr>'+
+   '<tr><td>p90 max drawdown (bad tail)</td><td>'+(pct(res.dcaDD,0.9)*100).toFixed(1)+'%</td><td>'+(pct(res.putDD,0.9)*100).toFixed(1)+'%</td></tr>'+
+   '<tr><td>Worst-5% avg final (post-tax)</td><td>'+fmt(worst5(res.dcaPost))+'</td><td>'+fmt(worst5(res.putPost))+'</td></tr>'+
+   '<tr><td>P(loss) / time underwater approx</td><td>'+(probLoss(res.dcaPost,C)*100).toFixed(1)+'%</td><td>'+(probLoss(res.putPost,C)*100).toFixed(1)+'%</td></tr>'+
+   '<tr><td>Volatility of final value (std dev)</td><td>'+fmt(std(res.dcaPost))+'</td><td>'+fmt(std(res.putPost))+'</td></tr>';
+  // Variant compare
+  if(cfg.varB){
+    $('variantCard').style.display='block';
+    var winsB=0;for(var vi=0;vi<res.edgeB.length;vi++)if(res.edgeB[vi]>0)winsB++;
+    document.querySelector('#variantTable tbody').innerHTML=
+     '<tr><td>Median final (post-tax)</td><td>'+fmt(median(res.dcaPost))+'</td><td>'+fmt(median(res.putPost))+'</td><td>'+fmt(median(res.putBPost))+'</td></tr>'+
+     '<tr><td>Median profit (post-tax)</td><td>'+fmt(median(res.dcaPost)-C)+'</td><td>'+fmt(median(res.putPost)-C)+'</td><td>'+fmt(median(res.putBPost)-C)+'</td></tr>'+
+     '<tr><td>Median edge vs DCA</td><td>—</td><td>'+fmt(median(res.edgePost))+'</td><td>'+fmt(median(res.edgeB))+'</td></tr>'+
+     '<tr><td>P(beat DCA)</td><td>—</td><td>'+(probWin(res.edgePost)*100).toFixed(0)+'%</td><td>'+(winsB/res.edgeB.length*100).toFixed(0)+'%</td></tr>'+
+     '<tr><td>Median premiums</td><td>—</td><td>'+fmt(median(res.prem))+'</td><td>'+fmt(median(res.premB))+'</td></tr>'+
+     '<tr><td>Median assignments</td><td>—</td><td>'+median(res.assigns).toFixed(0)+'</td><td>'+median(res.assignsB).toFixed(0)+'</td></tr>';
+    drawCompare(res);
+  } else { $('variantCard').style.display='none'; }
+  drawHist(res.edgePost);drawFan(res);drawBars(res);drawHorizon(res);
+  $('runNote').textContent='Done · '+cfg.paths.toLocaleString()+' paths × '+(cfg.years*252)+' days, seeded RNG (reproducible).';
+}
+function probLoss(arr,C){var n=0;for(var i=0;i<arr.length;i++)if(arr[i]<C)n++;return n/arr.length}
+function probWin(arr){var n=0;for(var i=0;i<arr.length;i++)if(arr[i]>0)n++;return n/arr.length}
+
+
+function drawCompare(res){
+  var c=$('compareChart');if(!c)return;var s2=setupCanvas('compareChart'),ctx=s2.ctx,W=s2.W,H=s2.H;var C=res.contributed;
+  var vals=[median(res.dcaPost)-C,median(res.putPost)-C,median(res.putBPost)-C];var labels=['DCA','Variant A','Variant B'];var colors=['#1a5fb4','#0e7c6b','#b7791f'];
+  var mx=Math.max.apply(null,vals.concat([0])),mn=Math.min.apply(null,vals.concat([0])),range=(mx-mn)||1;var padT=16,padB=30;
+  var Y=function(v){return padT+(mx-v)/range*(H-padT-padB)};
+  ctx.beginPath();ctx.moveTo(6,Y(0));ctx.lineTo(W-6,Y(0));ctx.strokeStyle=dark()?'#9db0c0':'#5a6d7e';ctx.stroke();
+  for(var i=0;i<3;i++){var cx=30+i*(W-40)/3+(W-40)/6;var bw=(W-40)/3*0.5;var y0=Y(0),y1=Y(vals[i]);ctx.fillStyle=colors[i];ctx.fillRect(cx-bw/2,Math.min(y0,y1),bw,Math.abs(y1-y0));ctx.fillStyle=dark()?'#e8eef3':'#0f1e2e';ctx.font='bold 11px system-ui';var t=fmtK(vals[i]);ctx.fillText(t,cx-ctx.measureText(t).width/2,Math.min(y0,y1)-5);ctx.font='11px system-ui';ctx.fillText(labels[i],cx-ctx.measureText(labels[i]).width/2,H-10)}
+}
+// ---------- scenarios ----------
+var SCEN={bull:{expRet:12,rvol:14,iv:18},flat:{expRet:2,rvol:22,iv:28},crash:{expRet:3,rvol:28,iv:32},highiv:null,lowiv:null};
+document.querySelectorAll('[data-scen]').forEach(function(b){b.addEventListener('click',function(){
+  var k=b.getAttribute('data-scen');
+  if(k==='highiv'){$('iv').value=(+$('rvol').value+8).toFixed(1)}
+  else if(k==='lowiv'){$('iv').value=(+$('rvol').value+1).toFixed(1)}
+  else{var sc=SCEN[k];$('expRet').value=sc.expRet;$('rvol').value=sc.rvol;$('iv').value=sc.iv}
+  updateReadout();
+})});
+// ---------- shareable params + CSV ----------
+var PARAM_IDS=['preset','price','daily','seed','cashYield','expRet','divY','rvol','iv','delta','cycle','sizing','contractShares','collateral','settlement','haircut','fee','stRate','ltRate','putTax','stateRate','paths','rngSeed','varBEnable','varBShares','varBHaircut','varBPutTax','varBSizing','varBSettle'];
+function buildQuery(){var q=new URLSearchParams();PARAM_IDS.forEach(function(id){var el=$(id);if(el)q.set(id,el.value)});q.set('years',horizonYears);return '?'+q.toString()}
+$('copyParamsBtn').addEventListener('click',function(){var txt=buildQuery();$('paramOut').value=txt;if(navigator.clipboard)navigator.clipboard.writeText(txt);this.textContent='Parameters ready — copied if clipboard allowed';setTimeout(function(){$('copyParamsBtn').textContent='Generate settings string'},2500)});
+function applyQuery(){try{var q=new URLSearchParams(window.location.search);if(!q||![...q.keys()].length)return;PARAM_IDS.forEach(function(id){var el=$(id);if(el&&q.has(id))el.value=q.get(id)});if(q.has('years')){horizonYears=Math.min(10,Math.max(1,+q.get('years')));$('horizon').value=horizonYears;$('horizonLabel').textContent=horizonYears}if($('varBEnable').value==='yes')$('varBBox').style.display='block';var pv=$('preset').value;if(PRESETS[pv]&&pv!=='CUSTOM'){$('presetNote').textContent=PRESETS[pv].note||''}}catch(e){}}
+$('csvBtn').addEventListener('click',function(){var res=window._lastRes;if(!res){$('runNote').textContent='Run a simulation first, then download the CSV.';return}
+  var rows=[['metric','DCA','Puts','Edge'],['contributed',res.contributed,res.contributed,''],['median_final_posttax',Math.round(median(res.dcaPost)),Math.round(median(res.putPost)),Math.round(median(res.edgePost))],['mean_final_posttax',Math.round(mean(res.dcaPost)),Math.round(mean(res.putPost)),Math.round(mean(res.edgePost))],['p_loss_pct',(probLoss(res.dcaPost,res.contributed)*100).toFixed(2),(probLoss(res.putPost,res.contributed)*100).toFixed(2),''],['worst5_avg',Math.round(worst5(res.dcaPost)),Math.round(worst5(res.putPost)),''],['median_tax',Math.round(median(res.taxD)),Math.round(median(res.taxP)),''],['p_puts_win_pct','','',(probWin(res.edgePost)*100).toFixed(2)]];
+  [0.05,0.1,0.25,0.5,0.75,0.9,0.95].forEach(function(pp){rows.push(['edge_percentile_'+pp,'','',Math.round(pct(res.edgePost,pp))])});
+  var csv=rows.map(function(r){return r.join(',')}).join('\n');var blob=new Blob([csv],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dca-vs-puts-summary.csv';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+});
+// ---------- sensitivity ----------
+$('sensBtn').addEventListener('click',function(){
+  var base=readCfg();var P0=500;$('sensBtn').disabled=true;$('sensNote').textContent='Running base + variations at '+P0+' paths each...';
+  var vars=[
+    ['Base',{}],['IV +3pts',{iv:base.iv+0.03}],['IV -3pts',{iv:base.iv-0.03}],
+    ['Realized vol +3pts',{rvol:base.rvol+0.03}],['Realized vol -3pts',{rvol:base.rvol-0.03}],
+    ['Return +2pts',{expRet:base.expRet+0.02}],['Return -2pts',{expRet:base.expRet-0.02}],
+    ['Tax rates +5pts',{st:base.st+0.05,lt:base.lt+0.05}],['Haircut +5pts',{haircut:base.haircut+0.05}],
+    ['Delta 0.35',{delta:0.35}],['Delta 0.25',{delta:0.25}],
+    ['Granularity: other sizing',{sizing:base.sizing==='integer'?'fractional':'integer'}]
+  ];
+  var results=[];var i=0;
+  function next(){
+    if(i>=vars.length){$('sensBtn').disabled=false;$('sensNote').textContent='Done. Base median edge at '+P0+' paths: '+fmt(results[0].edge)+'. Bars show change vs base.';drawTornado(results);return}
+    var cfg=Object.assign({},base,vars[i][1]);cfg.paths=P0;cfg.varB=false;
+    simulate(cfg,function(res){results.push({label:vars[i][0],edge:median(res.edgePost)});i++;$('sensNote').textContent='Running sensitivity '+(i)+'/'+vars.length+'...';next()});
+  }
+  next();
+});
+function drawTornado(results){
+  var s=setupCanvas('tornadoChart'),ctx=s.ctx,W=s.W,H=s.H;var base=results[0].edge;var padL=118,padR=64,padT=10,rowH=(H-padT-8)/(results.length-1||1);
+  var deltas=results.slice(1).map(function(r){return r.edge-base});var mx=Math.max.apply(null,deltas.map(Math.abs).concat([1]));
+  var X=function(v){return padL+(v+mx)/(2*mx)*(W-padL-padR)};
+  ctx.font='11px system-ui';
+  results.slice(1).forEach(function(r,idx){var y=padT+idx*rowH+rowH/2;var d=r.edge-base;ctx.fillStyle=dark()?'#e8eef3':'#0f1e2e';ctx.fillText(r.label,4,y+4);ctx.fillStyle=d>=0?'#0e7c6b':'#c0392b';var x0=X(0),x1=X(d);ctx.fillRect(Math.min(x0,x1),y-6,Math.max(2,Math.abs(x1-x0)),12);ctx.fillStyle=dark()?'#e8eef3':'#0f1e2e';ctx.fillText((d>=0?'+':'')+fmtK(d),Math.max(x0,x1)+6,y+4)});
+  ctx.strokeStyle=dark()?'#e8eef3':'#0f1e2e';ctx.beginPath();ctx.moveTo(X(0),padT);ctx.lineTo(X(0),H-6);ctx.stroke();
+}
+// ---------- historical backtest ----------
+var HIST={
+ ytd2026:{label:'SPY 2026 YTD',closes:[683.17,672,655,632,668,705,738,762,779,745,712,690,696.15],months:13},
+ bear2022:{label:'2022 bear',closes:[477,447,453,414,415,382,398,395,358,371,393,383,384],months:13},
+ covid2020:{label:'2020 crash + recovery',closes:[322,294,258,293,304,310,328,350,336,342,369,375,376],months:13},
+ bull2325:{label:'2023-2025 bull',closes:[383,396,380,402,413,418,438,452,424,426,417,454,476,483,505,524,511,528,545,546,563,571,573,597,586,588,560,555,560,595,620,630,645,660,680,690,696],months:37}
+};
+$('btBtn').addEventListener('click',function(){
+  var cfg=readCfg();var h=HIST[$('btWindow').value];var closes=h.closes;var daysPer=21;var N=(closes.length-1)*daysPer;
+  var prices=[];for(var d=0;d<=N;d++){var pos=d/daysPer;var i0=Math.min(closes.length-2,Math.floor(pos));var f=pos-i0;prices.push(Math.exp(Math.log(closes[i0])*(1-f)+Math.log(closes[i0+1])*f))}
+  var sizing=$('btSizing').value;
+  function runPath(isPut){
+    var cash=cfg.seed,shares=0,cost=0,premTot=0,assigns=0,putGain=0,open=null;var T=cfg.cycle/252;var d1t=invNorm(1-cfg.delta);var Kfac=Math.exp(-d1t*cfg.iv*Math.sqrt(T)+(cfg.cashY+0.5*cfg.iv*cfg.iv)*T);
+    if(!isPut&&cfg.seed>0){shares=cfg.seed/prices[0];cost=cfg.seed}
+    for(var day=0;day<N;day++){var price=prices[day];
+      if(!isPut){var add=cfg.daily/price;shares+=add;cost+=cfg.daily;var dv=shares*price*cfg.divY/252;shares+=dv/price;cost+=dv}
+      else{cash+=cfg.daily;if(cash>0)cash*=1+cfg.cashY/252;if(shares>0){var dv2=shares*price*cfg.divY/252;shares+=dv2/price;cost+=dv2}
+        if(open&&day>=open.expiry){if(price<open.K){assigns++;if(cfg.settle==='cash'){var pay=(open.K-price)*open.qty;putGain+=open.premium-pay;cash-=pay;cash-=price*open.qty;shares+=open.qty;cost+=price*open.qty}else{cash-=open.K*open.qty;shares+=open.qty;cost+=open.K*open.qty-open.premium}}else{putGain+=open.premium}open=null}
+        if(!open&&day%cfg.cycle===0&&cash>0){var K=price*Kfac;var premPS=bsPut(price,K,T,cfg.cashY,cfg.iv)*cfg.calib*(1-cfg.haircut);var coll=K*cfg.shares*cfg.collateral;var cnum=sizing==='integer'?Math.floor(cash/coll):cash/coll;if(cnum>=(sizing==='integer'?1:0.05)){var qty=cnum*cfg.shares;var tp=premPS*qty-cfg.fee*cnum;if(tp>0){cash+=tp;premTot+=tp;open={K:K,qty:qty,premium:tp,expiry:day+cfg.cycle}}}}
+      }
+    }
+    var fp=prices[N];var val=isPut?(cash+shares*fp-(open?bsPut(fp,open.K,Math.max((open.expiry-N)/252,0.001),cfg.cashY,cfg.iv)*open.qty:0)):shares*fp;
+    return{val:val,prem:premTot,assigns:assigns};
+  }
+  var rd=runPath(false),rp=runPath(true);var contrib=cfg.seed+cfg.daily*N;
+  $('btResult').innerHTML='<table><thead><tr><th>'+h.label+' ('+N+' trading days, interpolated)</th><th>DCA</th><th>Sell puts ('+sizing+')</th></tr></thead><tbody>'+
+   '<tr><td>Contributed</td><td>'+fmt(contrib)+'</td><td>'+fmt(contrib)+'</td></tr>'+
+   '<tr><td>Final value (pre-tax, modeled premium)</td><td>'+fmt(rd.val)+'</td><td>'+fmt(rp.val)+'</td></tr>'+
+   '<tr><td>Profit (pre-tax)</td><td>'+fmt(rd.val-contrib)+'</td><td>'+fmt(rp.val-contrib)+'</td></tr>'+
+   '<tr><td>Premiums / assignments</td><td>—</td><td>'+fmt(rp.prem)+' / '+rp.assigns+'</td></tr></tbody></table>'+
+   '<p class="note">Start '+closes[0]+' → end '+closes[closes.length-1]+'. IV used: '+(cfg.iv*100).toFixed(1)+'% (your setting). Interpolation and modeled premiums mean this is an illustration on the real price path, not a replay of historical option fills.</p>';
+});
+
+var running=false;
+function run(){
+  if(running)return;running=true;$('runBtn').disabled=true;$('runBtn').textContent='Running…';
+  var cfg=readCfg();
+  simulate(cfg,function(res){running=false;$('runBtn').disabled=false;$('runBtn').textContent='▶ Run simulation';render(res)});
+}
+$('runBtn').addEventListener('click',run);
+window.addEventListener('resize',function(){/* charts redraw on next run; keep simple */});
+// Optional nightly-refreshed preset data (data.json next to this page). Falls back silently to embedded values.
+try{fetch('data.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  if(!d||!d.presets)return;
+  Object.keys(d.presets).forEach(function(k){if(PRESETS[k]){['price','rvol','iv'].forEach(function(f){if(d.presets[k][f])PRESETS[k][f]=d.presets[k][f]})}});
+  var note=$('presetNote'); if(note&&d.as_of)note.textContent='Preset prices/vol refreshed '+d.as_of+' ('+(d.source||'data.json')+'), editable. Selecting a preset fills the fields — you can override any of them.';
+  if($('preset').value==='SPY'){applyPreset('SPY');updateReadout();run();}
+}).catch(function(){});}catch(e){}
+applyPreset('SPY');applyQuery();updateReadout();
+window.addEventListener('load',function(){setTimeout(run,150)});
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-12-16",
+  "source": "Embedded Dec 2026 preset values; nightly Stooq refresh pending first run",
+  "presets": {
+    "SPY": {"price": 696.15, "rvol": 16.7, "iv": 21},
+    "QQQ": {"price": 615, "rvol": 20},
+    "IWM": {"price": 255, "rvol": 20},
+    "DIA": {"price": 483, "rvol": 15},
+    "VTI": {"price": 332, "rvol": 16.5},
+    "SPYM": {"price": 81.6, "rvol": 16.7, "iv": 21},
+    "XSP": {"price": 696.15, "rvol": 16.7, "iv": 21},
+    "MES": {"price": 696.15, "rvol": 16.7, "iv": 21}
+  }
+}
