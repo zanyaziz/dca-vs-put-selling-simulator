@@ -1,14 +1,42 @@
 {
-  "as_of": "2026-12-16",
-  "source": "Embedded Dec 2026 preset values; nightly Stooq refresh pending first run",
+  "as_of": "2026-12-17",
+  "source": "Yahoo Finance daily closes; SPY-family IV proxied from VIX x1.05",
   "presets": {
-    "SPY": {"price": 696.15, "rvol": 16.7, "iv": 21},
-    "QQQ": {"price": 615, "rvol": 20},
-    "IWM": {"price": 255, "rvol": 20},
-    "DIA": {"price": 483, "rvol": 15},
-    "VTI": {"price": 332, "rvol": 16.5},
-    "SPYM": {"price": 81.6, "rvol": 16.7, "iv": 21},
-    "XSP": {"price": 696.15, "rvol": 16.7, "iv": 21},
-    "MES": {"price": 696.15, "rvol": 16.7, "iv": 21}
+    "SPY": {
+      "price": 696.15,
+      "rvol": 15.4,
+      "iv": 23.3
+    },
+    "QQQ": {
+      "price": 638.94,
+      "rvol": 24.0
+    },
+    "IWM": {
+      "price": 258.54,
+      "rvol": 19.1
+    },
+    "DIA": {
+      "price": 479.43,
+      "rvol": 14.5
+    },
+    "VTI": {
+      "price": 343.82,
+      "rvol": 15.5
+    },
+    "SPYM": {
+      "price": 81.6,
+      "rvol": 15.4,
+      "iv": 23.3
+    },
+    "XSP": {
+      "price": 696.15,
+      "rvol": 15.4,
+      "iv": 23.3
+    },
+    "MES": {
+      "price": 696.15,
+      "rvol": 15.4,
+      "iv": 23.3
+    }
   }
 }

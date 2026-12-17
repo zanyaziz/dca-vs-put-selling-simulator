@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh data.json preset prices / realized vol from Stooq daily closes.
+"""Refresh data.json preset prices / realized vol from Yahoo Finance daily closes.
 
 Free, no API key. IV is only proxied for SPY-family presets from VIX
 (iv ~= VIX * 1.05, allowing for put skew); other IVs stay as embedded
@@ -14,24 +14,18 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-SYMBOLS = {
-    "SPY": "spy.us",
-    "QQQ": "qqq.us",
-    "IWM": "iwm.us",
-    "DIA": "dia.us",
-    "VTI": "vti.us",
-    "SPYM": "spym.us",
-}
+SYMBOLS = {k: k for k in ("SPY", "QQQ", "IWM", "DIA", "VTI", "SPYM")}
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def fetch_closes(symbol: str) -> list[float]:
-    url = f"https://stooq.com/q/d/l/?s={symbol}&i=d"
+    # Yahoo Finance chart API: free, no key. (Stooq timed out from our host.)
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=2y&interval=1d"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=15) as resp:
-        text = resp.read().decode("utf-8", "replace")
-    rows = list(csv.DictReader(io.StringIO(text)))
-    closes = [float(r["Close"]) for r in rows if r.get("Close") not in (None, "", "N/D")]
+        payload = json.loads(resp.read().decode("utf-8", "replace"))
+    result = payload["chart"]["result"][0]
+    closes = [c for c in result["indicators"]["quote"][0]["close"] if c]
     if len(closes) < 30:
         raise ValueError(f"{symbol}: only {len(closes)} closes")
     return closes
@@ -56,7 +50,7 @@ def main() -> None:
 
     # SPY-family IV proxy from VIX; XSP/MES track SPY price.
     try:
-        vix = fetch_closes("^vix")[-1]
+        vix = fetch_closes("%5EVIX")[-1]
         iv = round(vix * 1.05, 1)
         for key in ("SPY", "SPYM"):
             if key in presets:
@@ -73,7 +67,7 @@ def main() -> None:
 
     out = {
         "as_of": date.today().isoformat(),
-        "source": "Stooq daily closes; SPY-family IV proxied from VIX x1.05",
+        "source": "Yahoo Finance daily closes; SPY-family IV proxied from VIX x1.05",
         "presets": presets,
     }
     (ROOT / "data.json").write_text(json.dumps(out, indent=2) + "\n")
