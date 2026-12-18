@@ -1,42 +1,42 @@
 {
-  "as_of": "2026-12-17",
+  "as_of": "2026-12-18",
   "source": "Yahoo Finance daily closes; SPY-family IV proxied from VIX x1.05",
   "presets": {
     "SPY": {
-      "price": 696.15,
-      "rvol": 15.4,
-      "iv": 23.3
+      "price": 719.14,
+      "rvol": 15.8,
+      "iv": 21.4
     },
     "QQQ": {
-      "price": 638.94,
-      "rvol": 24.0
+      "price": 667.39,
+      "rvol": 24.4
     },
     "IWM": {
-      "price": 258.54,
-      "rvol": 19.1
+      "price": 264.92,
+      "rvol": 19.3
     },
     "DIA": {
-      "price": 479.43,
-      "rvol": 14.5
+      "price": 490.23,
+      "rvol": 14.6
     },
     "VTI": {
-      "price": 343.82,
-      "rvol": 15.5
+      "price": 354.71,
+      "rvol": 15.8
     },
     "SPYM": {
-      "price": 81.6,
-      "rvol": 15.4,
-      "iv": 23.3
+      "price": 84.3,
+      "rvol": 15.7,
+      "iv": 21.4
     },
     "XSP": {
-      "price": 696.15,
-      "rvol": 15.4,
-      "iv": 23.3
+      "price": 719.14,
+      "rvol": 15.8,
+      "iv": 21.4
     },
     "MES": {
-      "price": 696.15,
-      "rvol": 15.4,
-      "iv": 23.3
+      "price": 719.14,
+      "rvol": 15.8,
+      "iv": 21.4
     }
   }
 }
